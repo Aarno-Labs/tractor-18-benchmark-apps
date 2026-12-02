@@ -1,0 +1,47 @@
+ifndef APP_DIR
+	$(error APP_DIR needs to be defined otherwise we get sad)
+endif
+
+# These variables have default values in make so we can't use the conditional
+# assignment, but we still want them overridable in the environment
+# (e.g. so you can use a debug clang build).
+ifeq ($(origin CC),default)
+CC = clang
+endif
+ifeq ($(origin CXX),default)
+CXX = clang++
+endif
+ifneq ($(DONT_USE_LLD),1)
+ifeq ($(origin LD),default)
+LD = ld.lld
+endif
+else
+LD ?= ld
+endif
+
+OPT ?= -O2
+
+COVERAGE_FLAGS = -fprofile-instr-generate -fcoverage-mapping
+
+LIBS = -L$(APP_DIR)/install/lib
+
+CPPFLAGS += -I$(APP_DIR)/install/include
+CFLAGS += -g $(OPT) $(COVERAGE_FLAGS)
+CXXFLAGS += -g $(OPT) $(COVERAGE_FLAGS)
+CMDLINE_CFLAGS = -g $(OPT) $(COVERAGE_FLAGS)
+
+ifneq ($(DONT_USE_LLD),1)
+USE_LLD=-fuse-ld=lld
+LIBTOOL_USE_LLD=-XCClinker -fuse-ld=lld
+else
+USE_LLD=
+LIBTOOL_USE_LLD=
+endif
+
+
+# Unlike ASAN/DFSan, the coverage profile runtime (libclang_rt.profile) does
+# not pull in libm transitively, so we must link it explicitly.
+LDFLAGS += $(COVERAGE_FLAGS) $(USE_LLD) $(LIBS) -lm
+# If you use libtool (from autoconf's configure) use this instead of
+# straight LDFLAGS
+LIBTOOL_LDFLAGS += -XCClinker $(COVERAGE_FLAGS) $(LIBTOOL_USE_LLD) $(LIBS)

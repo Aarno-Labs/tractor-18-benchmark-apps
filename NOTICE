@@ -1,0 +1,20 @@
+The harnesses, tests, results and build files in this repository are released
+under the MIT License (see LICENSE), copyright Aarno Labs LLC.
+
+The sample libraries are third-party code under their own licenses, included
+unmodified:
+
+- hybrid/archives/tractor-json-h_flipper_test/json.h
+  json.h by Neil Henning and contributors, https://github.com/sheredom/json.h
+  at commit 59ec5987.  The Unlicense (public domain); the file carries the
+  text.
+
+- hybrid/archives/tractor-libcsv_flipper_test/csv.h, libcsv.c
+  libcsv by Robert Gamble, https://github.com/rgamble/libcsv at commit
+  b1d52128.  GNU Lesser General Public License, version 2.1 or later; the
+  full text is in hybrid/archives/tractor-libcsv_flipper_test/COPYING.
+  The harness in samples/libcsv links with libcsv; both sources are here, so
+  the program can be rebuilt with a modified libcsv.
+
+results/sixteen-apps.md reports measurements on fourteen further libraries
+whose source is not included here.

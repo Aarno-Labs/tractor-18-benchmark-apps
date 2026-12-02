@@ -1,0 +1,20 @@
+# Defines some common targets that all makefiles will use.
+
+# common targets
+bytecode:
+	mkdir -p bytecode
+
+build: | bytecode
+	mkdir -p build
+
+clean:
+	rm -rf bytecode
+	rm -rf build
+	rm -rf install
+	rm -f compile_commands.json
+
+clean-all: clean
+	rm -rf cache
+
+# So we don't have to do this on every makefile
+.PHONY: unpack all clean clean-all debs

@@ -1,0 +1,28 @@
+ifndef HYBRID_DIR
+$(error Need to define HYBRID_DIR before including us)
+endif
+
+ifndef COMFORT_RUNNER
+$(error Undefined COMFORT_RUNNER variable, dont know what to build for)
+endif
+
+ifeq ($(COMFORT_RUNNER),dfsan)
+include $(HYBRID_DIR)/scripts/Makefile.dfsan
+else ifeq ($(COMFORT_RUNNER),fluore)
+include $(HYBRID_DIR)/scripts/Makefile.fluore
+else ifeq ($(COMFORT_RUNNER),asan)
+include $(HYBRID_DIR)/scripts/Makefile.asan
+else ifeq ($(COMFORT_RUNNER),none)
+include $(HYBRID_DIR)/scripts/Makefile.none
+else ifeq ($(COMFORT_RUNNER),gllvm)
+include $(HYBRID_DIR)/scripts/Makefile.gllvm
+else ifeq ($(COMFORT_RUNNER),coverage)
+include $(HYBRID_DIR)/scripts/Makefile.coverage
+else
+$(error Unknown COMFORT_RUNNER: '$(COMFORT_RUNNER)')
+endif
+
+include $(HYBRID_DIR)/scripts/Makefile.common
+include $(HYBRID_DIR)/scripts/Makefile.libs
+include $(HYBRID_DIR)/scripts/Makefile.misc
+include $(HYBRID_DIR)/scripts/Makefile.deps

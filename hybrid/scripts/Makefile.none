@@ -1,0 +1,30 @@
+# Defines flags for compiling an app with no instrumentation.
+#
+# These are almost the same as fluore except:
+# - We do -O2 by default
+# - We use clang instead of gcc (mostly because 'no instrumentation' is normally
+#   needed by dfsan).
+#
+# You can still override all these with env vars
+
+# These variables have default values in make so we can't use the conditional
+# assignment, but we still want them overridable in the environment
+# (e.g. so you can use a debug clang build).
+ifeq ($(origin CC),default)
+CC = clang
+endif
+ifeq ($(origin CXX),default)
+CXX = clang++
+endif
+
+LD ?= ld
+
+# use this to override the optimization level. by default, we use -O2
+OPT ?= -O2
+
+CPPFLAGS += -I$(APP_DIR)/install/include
+CFLAGS += -g $(OPT) -no-pie -fno-stack-protector -U_FORTIFY_SOURCE
+CMDLINE_CFLAGS = -g $(OPT) -no-pie -fno-stack-protector -U_FORTIFY_SOURCE
+CXXFLAGS += -g $(OPT) -no-pie -fno-stack-protector -U_FORTIFY_SOURCE -std=c++20
+LDFLAGS += -L$(APP_DIR)/install/lib -no-pie
+LIBTOOL_LDFLAGS += -L$(APP_DIR)/install/lib -no-pie

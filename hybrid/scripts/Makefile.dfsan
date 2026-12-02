@@ -1,0 +1,132 @@
+ifndef APP_DIR
+	$(error APP_DIR needs to be defined otherwise we get sad)
+endif
+
+# These variables have default values in make so we can't use the conditional
+# assignment, but we still want them overridable in the environment
+# (e.g. so you can use a debug clang build).
+ifeq ($(origin CC),default)
+CC = clang
+endif
+ifeq ($(origin CXX),default)
+CXX = clang++
+endif
+ifneq ($(DONT_USE_LLD),1)
+ifeq ($(origin LD),default)
+LD = ld.lld
+endif
+else
+LD ?= ld
+endif
+
+BYTECODE_DIR = $(realpath $(APP_DIR)/bytecode)
+
+SANITIZE = -fsanitize=dataflow
+SANITIZE_BYTECODE_LOC = -mllvm -dfsan-bytecode-loc=$(BYTECODE_DIR)
+SANITIZE_LINK = -fsanitize=dataflow
+
+# Implicit functions give us headaches so error out on those
+EXTRA_FLAGS = -Werror=implicit-function-declaration
+
+# The -Wno-unused-command-line-argument is needed for stupid things like
+# zlib-1.2.5 which considers any output from the compiler to be an
+# error, but blindly apply things like CFLAGS to *linking* steps. Death.
+EXTRA_FLAGS += -Wno-unused-command-line-argument
+
+ifeq ($(NO_LOGGING),1)
+EXTRA_FLAGS += -mllvm -dfsan-disable-symbolic-logging
+endif
+
+# coalescing indexes in loops doesn't work on unrolled loops, so
+# disable loop unrolling, and we don't play well with vectors in
+# general, so try to remove them. In order for these to work, they
+# must be *after* -O2, for some reason
+EXTRA_FLAGS += -fno-unroll-loops -fno-vectorize -fno-slp-vectorize
+
+# Must come after -O2 for the same reason the flags above do.
+EXTRA_FLAGS += $(DFSAN_COVERAGE_FLAGS)
+
+# Per-build pass flags (a DIODE variant), from the instance Makefile or env.
+EXTRA_FLAGS += $(DFSAN_EXTRA_CFLAGS)
+
+# For dfsan we like to work in -O2, but you can override that if you
+# know what you're doing.
+OPT ?= -O2
+
+# Optionally build with llvm-cov coverage mapping *in addition to* DFSan, so
+# the branch inventory we measure and the program we taint-track are the same
+# binary.  Off by default; set DFSAN_COVERAGE=1 to enable.
+#
+# Best used with OPT=-O0.  Measured on binn.c, of the 221 case labels that
+# carry an llvm-cov branch region:
+#
+#   build                 switches   label regions   constraints/trace
+#   -O2 (this default)    27 of 39     183 of 221        baseline
+#   -O2 + coverage        29 of 39     193 of 221          +12.6%
+#   -O0 + coverage        37 of 39     219 of 221          +18.7%
+#
+# What goes wrong at -O2: the optimiser folds a switch whose arms share a
+# destination into a couple of compares, so DFSan records a boolean where the
+# source has a 4- or 8-arm dispatch and the solver has no constraint that can
+# target the individual arms.  llvm-cov still reports one region per case
+# label -- its mapping is emitted by the frontend, before any pass runs -- so
+# those arms read as uncovered and untargetable forever.  Inlining then makes
+# it worse: a callee's switch is reported at its *call site* line, so binn.c
+# gains 24 phantom switch records on an `if` at binn.c:2452 and one on a `for`
+# at binn.c:3278.
+#
+# Coverage mapping alone fixes part of it: distinct per-arm counter increments
+# make the arm bodies differ, which blocks the fold.  It does nothing about
+# jump-table lowering or about a callee being inlined and constant-folded
+# away, and neither transform has a cl::opt to disable -- so -O0 is the only
+# lever that closes the rest.
+#
+# The cost is smaller than it looks.  -O0 traces are *smaller* than -O2 traces
+# with coverage (+8.8% over this default, versus +24.6%), because -O2 inlining
+# makes one source branch execute as several instrumented copies.  Wall time
+# and dfsan_parse time were unchanged across all three (52 seeds).  Solve time
+# was not measured -- Z3 can degrade superlinearly in formula size, so treat
+# the +18.7% constraint count as a lower bound on the real cost.
+#
+# The llvm-cov branch inventory is byte-identical with and without
+# -fsanitize=dataflow and at every -O level, so a combined build is a drop-in
+# replacement for the coverage build and prior numbers stay comparable.
+ifeq ($(DFSAN_COVERAGE),1)
+DFSAN_COVERAGE_FLAGS = -fprofile-instr-generate -fcoverage-mapping
+# As in Makefile.coverage: the profile runtime does not pull in libm.
+DFSAN_COVERAGE_LDFLAGS = $(DFSAN_COVERAGE_FLAGS) -lm
+endif
+
+LIBS = -L$(APP_DIR)/install/lib
+
+CPPFLAGS += -I$(APP_DIR)/install/include
+CFLAGS += -g $(OPT) $(SANITIZE) $(SANITIZE_BYTECODE_LOC) $(EXTRA_FLAGS)
+CXXFLAGS += -g $(OPT) $(SANITIZE) $(SANITIZE_BYTECODE_LOC) $(EXTRA_FLAGS) -std=c++20
+# Use for insane programs (like openssl) that want the cflags as command line
+# options to the configure script. For that scenario we need to use quotes
+# around -mllvm .. options otherwise they get mangled up and confused.
+CMDLINE_CFLAGS = -g $(OPT) $(SANITIZE) "$(SANITIZE_BYTECODE_LOC)" $(EXTRA_FLAGS)
+
+# Ask DFSan to keep function names the same. Define this before including Makefile.in
+# in your app's Makefile. This is needed for things like:
+# - C++ code linking with the standard library
+# - C code linking with system libraries which are not instrumented
+#   nor do we have summaries for (like glib)
+ifeq ($(DFSAN_NO_RENAME_FUNCTIONS),1)
+CFLAGS += -mllvm -dfsan-rename-instrumented-fns=0
+CXXFLAGS += -mllvm -dfsan-rename-instrumented-fns=0
+CMDLINE_CFLAGS += "-mllvm -dfsan-rename-instrumented-fns=0"
+endif
+
+ifneq ($(DONT_USE_LLD),1)
+USE_LLD=-fuse-ld=lld
+LIBTOOL_USE_LLD=-XCClinker -fuse-ld=lld
+else
+USE_LLD=
+LIBTOOL_USE_LLD=
+endif
+
+LDFLAGS += $(SANITIZE_LINK) $(DFSAN_COVERAGE_LDFLAGS) $(USE_LLD) $(LIBS)
+# If you use libtool (from autoconf's configure) use this instead of
+# straight LDFLAGS
+LIBTOOL_LDFLAGS += -XCClinker $(SANITIZE_LINK) $(DFSAN_COVERAGE_LDFLAGS) $(LIBTOOL_USE_LLD) $(LIBS)

@@ -1,0 +1,19 @@
+ifndef HYBRID_DIR
+	$(error HYBRID_DIR needs to be defined otherwise we get sad)
+endif
+
+DEPS_SCRIPT := $(realpath $(HYBRID_DIR)/scripts/get_dependency.sh)
+
+install:
+	mkdir -p install
+
+cache:
+	mkdir -p cache
+
+# Defines an automatic rule to download and "install" a debian package
+# The package will not be installed systemwide, instead it will
+# be unpacked into the apps install folder.
+#
+# See get_dependency.sh for all the details
+%.deb: | cache install
+	$(DEPS_SCRIPT) $* cache install

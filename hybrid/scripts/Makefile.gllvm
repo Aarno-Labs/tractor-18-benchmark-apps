@@ -1,0 +1,30 @@
+# These variables have default values in make so we can't use the conditional
+# assignment, but we still want them overridable in the environment
+# (e.g. so you can use a debug clang build).
+ifeq ($(origin CC),default)
+CC = gclang
+endif
+ifeq ($(origin CXX),default)
+CXX = gclang++
+endif
+ifneq ($(DONT_USE_LLD),1)
+ifeq ($(origin LD),default)
+LD = ld.lld
+endif
+else
+LD ?= ld
+endif
+
+# use this to override the optimization level. by default, we use -O2
+OPT ?= -O2
+
+export LLVM_COMPILER=clang
+
+DISABLED_OPTS = -fno-unroll-loops -fno-vectorize -fno-slp-vectorize
+
+CPPFLAGS += -I$(APP_DIR)/install/include
+CFLAGS += -g $(OPT) $(DISABLED_OPTS)
+CMDLINE_CFLAGS = -g $(OPT) $(DISABLED_OPTS)
+CXXFLAGS += -g $(OPT) $(DISABLED_OPTS)
+LDFLAGS += -L$(APP_DIR)/install/lib
+LIBTOOL_LDFLAGS += -L$(APP_DIR)/install/lib

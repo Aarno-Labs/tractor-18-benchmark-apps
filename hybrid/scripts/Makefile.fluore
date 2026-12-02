@@ -1,0 +1,22 @@
+# We don't use the default values that make has for CC and CXX because
+# they seem to create issues with some apps (e.g. zlib decides not to
+# build the shared library if you tell it to call 'cc' instead of 'gcc').
+#
+# You can override them by setting environment variables
+ifeq ($(origin CC),default)
+CC = gcc
+endif
+ifeq ($(origin CXX),default)
+CXX = g++
+endif
+
+LD ?= ld
+
+# use this to override the optimization level. by default, we use -O0
+OPT ?= -O0
+
+CPPFLAGS += -I$(APP_DIR)/install/include
+CFLAGS += -ggdb $(OPT)
+CXXFLAGS += -ggdb $(OPT)
+LDFLAGS += -L$(APP_DIR)/install/lib
+LIBTOOL_LDFLAGS += -L$(APP_DIR)/install/lib

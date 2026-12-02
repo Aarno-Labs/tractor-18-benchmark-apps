@@ -1,0 +1,1039 @@
+# --- mavrelay ---
+
+##############################################################################
+# picosha2 (header-only)
+##############################################################################
+build/picosha2: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/picosha2.tar.gz
+
+picosha2: build/picosha2
+	mkdir -p $(APP_DIR)/install/include
+	cp build/picosha2/picosha2.h $(APP_DIR)/install/include/
+	mkdir -p $(APP_DIR)/install/lib/cmake/picosha2
+	printf 'add_library(picosha2::picosha2 INTERFACE IMPORTED)\nset_target_properties(picosha2::picosha2 PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "$(APP_DIR)/install/include")\nset(picosha2_FOUND TRUE)\n' > $(APP_DIR)/install/lib/cmake/picosha2/picosha2Config.cmake
+
+##############################################################################
+# tinyxml2-10.0.0
+##############################################################################
+build/tinyxml2-10.0.0: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/tinyxml2-10.0.0.tar.gz
+
+build/tinyxml2-10.0.0/Makefile: build/tinyxml2-10.0.0
+	cd build/tinyxml2-10.0.0 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-Dtinyxml2_BUILD_TESTING=OFF .
+
+tinyxml2-10.0.0: build/tinyxml2-10.0.0/Makefile
+	$(MAKE) -C build/tinyxml2-10.0.0
+	$(MAKE) -C build/tinyxml2-10.0.0 install
+
+##############################################################################
+# jsoncpp
+##############################################################################
+build/jsoncpp: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/jsoncpp.tar.gz
+
+build/jsoncpp/Makefile: build/jsoncpp
+	cd build/jsoncpp && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DJSONCPP_WITH_CMAKE_PACKAGE=ON \
+			-DENABLE_TESTING=OFF \
+			-DJSONCPP_WITH_TESTS=OFF .
+
+jsoncpp: build/jsoncpp/Makefile
+	$(MAKE) -C build/jsoncpp
+	$(MAKE) -C build/jsoncpp install
+
+##############################################################################
+# libevents
+##############################################################################
+build/libevents: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libevents.tar.gz
+
+build/libevents/libs/cpp/Makefile: build/libevents
+	cd build/libevents/libs/cpp && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DENABLE_TESTING=OFF .
+
+libevents: build/libevents/libs/cpp/Makefile
+	$(MAKE) -C build/libevents/libs/cpp
+	$(MAKE) -C build/libevents/libs/cpp install
+
+##############################################################################
+# mav (libmavlike)
+##############################################################################
+build/mav: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/mav.tar.gz
+
+build/mav/Makefile: tinyxml2-10.0.0 picosha2 build/mav
+	cd build/mav && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DCMAKE_PREFIX_PATH=$(APP_DIR)/install \
+			-DBUILD_TESTING=OFF .
+
+mav: build/mav/Makefile
+	$(MAKE) -C build/mav
+	$(MAKE) -C build/mav install
+
+##############################################################################
+# liblzma-v5.6.3
+##############################################################################
+build/liblzma-v5.6.3: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/liblzma-v5.6.3.tar.gz
+
+build/liblzma-v5.6.3/Makefile: build/liblzma-v5.6.3
+	cd build/liblzma-v5.6.3 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DBUILD_TESTING=OFF \
+			-DENABLE_NLS=OFF \
+			-DENABLE_SANDBOX=OFF .
+
+liblzma-v5.6.3: build/liblzma-v5.6.3/Makefile
+	$(MAKE) -C build/liblzma-v5.6.3
+	$(MAKE) -C build/liblzma-v5.6.3 install
+
+##############################################################################
+# mavlink (header-only + generated C headers from XML definitions)
+##############################################################################
+build/mavlink: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/mavlink.tar.gz
+
+build/mavlink/Makefile: build/mavlink
+	cd build/mavlink && \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DMAVLINK_DIALECT=ardupilotmega \
+			-DMAVLINK_VERSION=2.0 .
+
+mavlink: build/mavlink/Makefile
+	$(MAKE) -C build/mavlink
+	$(MAKE) -C build/mavlink install
+	mkdir -p $(APP_DIR)/install/include/mavlink/message_definitions
+	cp -r build/mavlink/message_definitions/v1.0 \
+		$(APP_DIR)/install/include/mavlink/message_definitions/
+
+##############################################################################
+# curl-8.12.1
+##############################################################################
+build/curl-8.12.1: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/curl-8.12.1.tar.gz
+
+build/curl-8.12.1/Makefile: openssl-3.4.1 zlib-v1.3.1 build/curl-8.12.1
+	cd build/curl-8.12.1 && \
+		cmake -B _build \
+			-DCMAKE_C_COMPILER=$(CC) \
+			-DCMAKE_CXX_COMPILER=$(CXX) \
+			-DCMAKE_C_FLAGS="$(CFLAGS)" \
+			-DCMAKE_CXX_FLAGS="$(CXXFLAGS)" \
+			-DCMAKE_EXE_LINKER_FLAGS="$(LDFLAGS)" \
+			-DCMAKE_PREFIX_PATH=$(APP_DIR)/install \
+			-DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DCMAKE_INSTALL_LIBDIR=lib \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DBUILD_CURL_EXE=OFF \
+			-DBUILD_TESTING=OFF \
+			-DCURL_USE_OPENSSL=ON \
+			-DCURL_USE_LIBPSL=OFF \
+			-DCURL_BROTLI=OFF \
+			-DCURL_ZSTD=OFF \
+			-DUSE_NGHTTP2=OFF \
+			-DUSE_LIBIDN2=OFF \
+			-DCURL_USE_LIBSSH2=OFF \
+			-DCURL_DISABLE_LDAP=ON \
+			-DCURL_DISABLE_LDAPS=ON
+
+curl-8.12.1: build/curl-8.12.1/Makefile
+	$(MAKE) -C build/curl-8.12.1/_build
+	$(MAKE) -C build/curl-8.12.1/_build install
+
+##############################################################################
+# mavsdk (built from src/ with SUPERBUILD=OFF, deps provided externally)
+##############################################################################
+build/mavsdk: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/mavsdk.tar.gz
+	cd build/mavsdk/src && sed -i '3a include(GNUInstallDirs)' CMakeLists.txt
+
+build/mavsdk/src/Makefile: jsoncpp tinyxml2-10.0.0 libevents picosha2 mav liblzma-v5.6.3 mavlink curl-8.12.1 build/mavsdk
+	cd build/mavsdk/src && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake \
+			-DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DCMAKE_PREFIX_PATH=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DBUILD_TESTING=OFF \
+			-DBUILD_WITHOUT_CURL=OFF \
+			-DBUILD_MAVSDK_SERVER=OFF \
+			-DCMAKE_INSTALL_LIBDIR=lib \
+			-DMAVLINK_DIALECT=ardupilotmega \
+			-DMAVSDK_VERSION_MAJOR=3 \
+			-DMAVSDK_VERSION_MINOR=14 \
+			-DMAVSDK_VERSION_PATCH=0 .
+
+mavsdk: build/mavsdk/src/Makefile
+	$(MAKE) -C build/mavsdk/src
+	$(MAKE) -C build/mavsdk/src install
+
+# --- lamartine ---
+
+##############################################################################
+# libzip-v1.11.3
+##############################################################################
+build/libzip-v1.11.3: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libzip-v1.11.3.tar.gz
+
+build/libzip-v1.11.3/Makefile: build/libzip-v1.11.3
+	cd build/libzip-v1.11.3 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DBUILD_REGRESS=OFF \
+			-DBUILD_OSSFUZZ=OFF .
+
+libzip-v1.11.3: build/libzip-v1.11.3/Makefile
+	$(MAKE) -C build/libzip-v1.11.3
+	$(MAKE) -C build/libzip-v1.11.3 install
+
+##############################################################################
+# libmagic
+##############################################################################
+build/libmagic: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libmagic.tar.gz
+
+build/libmagic/Makefile: build/libmagic
+	cd build/libmagic && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libmagic: build/libmagic/Makefile
+	$(MAKE) -C build/libmagic
+	$(MAKE) -C build/libmagic install
+
+##############################################################################
+# libxml2-v2.13.5
+##############################################################################
+build/libxml2-v2.13.5: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libxml2-v2.13.5.tar.gz
+
+build/libxml2-v2.13.5/Makefile: build/libxml2-v2.13.5
+	cd build/libxml2-v2.13.5 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DLIBXML2_WITH_TESTS=OFF .
+
+libxml2-v2.13.5: build/libxml2-v2.13.5/Makefile
+	$(MAKE) -C build/libxml2-v2.13.5
+	$(MAKE) -C build/libxml2-v2.13.5 install
+
+##############################################################################
+# pegtl-3.2.8
+##############################################################################
+build/pegtl-3.2.8: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/pegtl-3.2.8.tar.gz
+
+build/pegtl-3.2.8/Makefile: build/pegtl-3.2.8
+	cd build/pegtl-3.2.8 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DPEGTL_BUILD_TESTS=OFF \
+			-DPEGTL_BUILD_EXAMPLES=OFF .
+
+pegtl-3.2.8: build/pegtl-3.2.8/Makefile
+	$(MAKE) -C build/pegtl-3.2.8
+	$(MAKE) -C build/pegtl-3.2.8 install
+
+##############################################################################
+# libsodium-20
+##############################################################################
+build/libsodium-20: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libsodium-20.tar.gz
+
+build/libsodium-20/Makefile: build/libsodium-20
+	cd build/libsodium-20 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libsodium-20: build/libsodium-20/Makefile
+	$(MAKE) -C build/libsodium-20
+	$(MAKE) -C build/libsodium-20 install
+
+##############################################################################
+# asio-1.32.0
+##############################################################################
+build/asio-1.32.0: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/asio-1.32.0.tar.gz
+
+build/asio-1.32.0/Makefile: build/asio-1.32.0
+	cd build/asio-1.32.0 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install .
+
+asio-1.32.0: build/asio-1.32.0/Makefile
+	$(MAKE) -C build/asio-1.32.0
+	$(MAKE) -C build/asio-1.32.0 install
+
+##############################################################################
+# crow
+##############################################################################
+build/crow: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/crow.tar.gz
+
+build/crow/Makefile: asio-1.32.0 build/crow
+	cd build/crow && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DCROW_BUILD_EXAMPLES=OFF \
+			-DCROW_BUILD_TESTS=OFF .
+
+crow: build/crow/Makefile
+	$(MAKE) -C build/crow
+	$(MAKE) -C build/crow install
+
+##############################################################################
+# libharu-2.4.5
+##############################################################################
+build/libharu-2.4.5: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libharu-2.4.5.tar.gz
+
+build/libharu-2.4.5/Makefile: zlib-v1.3.1 libpng-v1.6.46 build/libharu-2.4.5
+	cd build/libharu-2.4.5 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DCMAKE_PREFIX_PATH=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DLIBHPDF_EXAMPLES=OFF \
+			-DLIBHPDF_STATIC=ON .
+
+libharu-2.4.5: build/libharu-2.4.5/Makefile
+	$(MAKE) -C build/libharu-2.4.5
+	$(MAKE) -C build/libharu-2.4.5 install
+
+# --- cfs ---
+
+# --- ws-proxy ---
+
+##############################################################################
+# openssl-3.4.1
+##############################################################################
+build/openssl-3.4.1: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/openssl-3.4.1.tar.gz
+
+build/openssl-3.4.1/Makefile: build/openssl-3.4.1
+	cd build/openssl-3.4.1 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CFLAGS="$(CFLAGS)" \
+		./config --prefix=$(APP_DIR)/install \
+			no-shared no-threads \
+			$(LDFLAGS)
+
+		# CPPFLAGS="$(CPPFLAGS)" \
+		# LDFLAGS="$(LDFLAGS)" \
+
+openssl-3.4.1: build/openssl-3.4.1/Makefile
+	$(MAKE) -C build/openssl-3.4.1
+	$(MAKE) -C build/openssl-3.4.1 install
+
+##############################################################################
+# libuv
+##############################################################################
+build/libuv: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libuv.tar.gz
+
+build/libuv/Makefile: build/libuv
+	cd build/libuv && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libuv: build/libuv/Makefile
+	$(MAKE) -C build/libuv
+	$(MAKE) -C build/libuv install
+
+##############################################################################
+# libwebsockets
+##############################################################################
+build/libwebsockets: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libwebsockets.tar.gz
+
+build/libwebsockets/Makefile: openssl-3.4.1 build/libwebsockets
+	cd build/libwebsockets && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DLWS_WITH_MINIMAL_EXAMPLES=OFF .
+
+libwebsockets: build/libwebsockets/Makefile
+	$(MAKE) -C build/libwebsockets
+	$(MAKE) -C build/libwebsockets install
+
+
+# --- redis ---
+
+##############################################################################
+# hdr-histogram-0.11.8
+##############################################################################
+build/hdr-histogram-0.11.8: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/hdr-histogram-0.11.8.tar.gz
+
+build/hdr-histogram-0.11.8/Makefile: zlib-v1.3.1 build/hdr-histogram-0.11.8
+	cd build/hdr-histogram-0.11.8 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS) -lz" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install .
+
+hdr-histogram-0.11.8: build/hdr-histogram-0.11.8/Makefile
+	$(MAKE) -C build/hdr-histogram-0.11.8
+	$(MAKE) -C build/hdr-histogram-0.11.8 install
+
+##############################################################################
+# hiredis-v1.2.0
+##############################################################################
+build/hiredis-v1.2.0: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/hiredis-v1.2.0.tar.gz
+
+build/hiredis-v1.2.0/Makefile: build/hiredis-v1.2.0
+	cd build/hiredis-v1.2.0 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake \
+			-DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
+
+hiredis-v1.2.0: build/hiredis-v1.2.0/Makefile
+	$(MAKE) -C build/hiredis-v1.2.0
+	$(MAKE) -C build/hiredis-v1.2.0 install
+
+##############################################################################
+# lua
+##############################################################################
+build/lua: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/lua.tar.gz
+
+build/lua/Makefile: build/lua
+	cd build/lua && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install .
+
+lua: build/lua/Makefile
+	$(MAKE) -C build/lua
+	$(MAKE) -C build/lua install
+
+# --- image-histogram ---
+
+##############################################################################
+# giflib
+##############################################################################
+build/giflib: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/giflib.tar.gz
+
+build/giflib/Makefile: build/giflib
+	cd build/giflib && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install .
+
+giflib: build/giflib/Makefile
+	$(MAKE) -C build/giflib
+	$(MAKE) -C build/giflib install
+
+##############################################################################
+# jasper-4.2.4
+##############################################################################
+build/jasper-4.2.4: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/jasper-4.2.4.tar.gz
+
+build/jasper-4.2.4/Makefile: build/jasper-4.2.4
+	cd build/jasper-4.2.4 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DALLOW_IN_SOURCE_BUILD=ON .
+
+jasper-4.2.4: build/jasper-4.2.4/Makefile
+	$(MAKE) -C build/jasper-4.2.4
+	$(MAKE) -C build/jasper-4.2.4 install
+
+##############################################################################
+# lcms-2.16
+##############################################################################
+build/lcms-2.16: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/lcms-2.16.tar.gz
+
+build/lcms-2.16/Makefile: build/lcms-2.16
+	cd build/lcms-2.16 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+lcms-2.16: build/lcms-2.16/Makefile
+	$(MAKE) -C build/lcms-2.16
+	$(MAKE) -C build/lcms-2.16 install
+
+##############################################################################
+# libjpeg-turbo-3.1.0
+##############################################################################
+build/libjpeg-turbo-3.1.0: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libjpeg-turbo-3.1.0.tar.gz
+
+build/libjpeg-turbo-3.1.0/Makefile: build/libjpeg-turbo-3.1.0
+	cd build/libjpeg-turbo-3.1.0 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		PKG_CONFIG_PATH="$(APP_DIR)/install/lib/pkgconfig" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install .
+
+libjpeg-turbo-3.1.0: build/libjpeg-turbo-3.1.0/Makefile
+	$(MAKE) -C build/libjpeg-turbo-3.1.0
+	$(MAKE) -C build/libjpeg-turbo-3.1.0 install
+
+##############################################################################
+# libmicrohttpd
+##############################################################################
+build/libmicrohttpd: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libmicrohttpd.tar.gz
+
+build/libmicrohttpd/Makefile: zlib-v1.3.1 build/libmicrohttpd
+	cd build/libmicrohttpd && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libmicrohttpd: build/libmicrohttpd/Makefile
+	$(MAKE) -C build/libmicrohttpd
+	$(MAKE) -C build/libmicrohttpd install
+
+##############################################################################
+# libpng-v1.6.46
+##############################################################################
+build/libpng-v1.6.46: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libpng-v1.6.46.tar.gz
+
+build/libpng-v1.6.46/Makefile: zlib-v1.3.1 build/libpng-v1.6.46
+	cd build/libpng-v1.6.46 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install --disable-tests --disable-tools
+
+libpng-v1.6.46: build/libpng-v1.6.46/Makefile
+	$(MAKE) -C build/libpng-v1.6.46
+	$(MAKE) -C build/libpng-v1.6.46 install
+
+##############################################################################
+# libraw - (from eval 2 ?)
+##############################################################################
+build/libraw: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libraw.tar.gz
+
+build/libraw/Makefile: lcms-2.16 build/libraw
+	cd build/libraw && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		CXXFLAGS="$(CXXFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DENABLE_EXAMPLES=OFF \
+			-DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
+
+libraw: build/libraw/Makefile
+	$(MAKE) -C build/libraw
+	$(MAKE) -C build/libraw install
+
+##############################################################################
+# libwebp-v1.2.4
+##############################################################################
+build/libwebp-v1.2.4: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libwebp-v1.2.4.tar.gz
+
+build/libwebp-v1.2.4/Makefile: build/libwebp-v1.2.4
+	cd build/libwebp-v1.2.4 && \
+		./autogen.sh && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libwebp-v1.2.4: build/libwebp-v1.2.4/Makefile
+	$(MAKE) -C build/libwebp-v1.2.4
+	$(MAKE) -C build/libwebp-v1.2.4 install
+
+##############################################################################
+# magic
+##############################################################################
+build/magic: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/magic.tar.gz
+
+build/magic/Makefile: build/magic
+	cd build/magic && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+magic: build/magic/Makefile
+	$(MAKE) -C build/magic
+	$(MAKE) -C build/magic install
+
+##############################################################################
+# openjpeg-v2.5.3
+##############################################################################
+build/openjpeg-v2.5.3: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/openjpeg-v2.5.3.tar.gz
+
+build/openjpeg-v2.5.3/Makefile: lcms-2.16 libpng-v1.6.46 zlib-v1.3.1 build/openjpeg-v2.5.3
+	cd build/openjpeg-v2.5.3 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		cmake -DCMAKE_INSTALL_PREFIX=$(APP_DIR)/install .
+
+openjpeg-v2.5.3: build/openjpeg-v2.5.3/Makefile
+	$(MAKE) -C build/openjpeg-v2.5.3
+	$(MAKE) -C build/openjpeg-v2.5.3 install
+
+##############################################################################
+# tiff-v4.7.0
+##############################################################################
+build/tiff-v4.7.0: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/tiff-v4.7.0.tar.gz
+
+build/tiff-v4.7.0/Makefile: zlib-v1.3.1 build/tiff-v4.7.0
+	cd build/tiff-v4.7.0 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install --disable-tools --disable-tests --disable-contrib
+
+tiff-v4.7.0: build/tiff-v4.7.0/Makefile
+	$(MAKE) -C build/tiff-v4.7.0
+	$(MAKE) -C build/tiff-v4.7.0 install
+
+##############################################################################
+# zlib 1.3.1
+##############################################################################
+build/zlib-v1.3.1: | build
+	cd build; tar xf $(HYBRID_DIR)/archives/zlib-v1.3.1.tar.gz
+
+build/zlib-v1.3.1/Makefile: build/zlib-v1.3.1
+	cd build/zlib-v1.3.1 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+zlib-v1.3.1: build/zlib-v1.3.1/Makefile
+	$(MAKE) -C build/zlib-v1.3.1
+	$(MAKE) -C build/zlib-v1.3.1 install
+
+# -------- END OF EVAL 2 --------
+
+##############################################################################
+# zlib 1.2.5
+##############################################################################
+build/zlib-1.2.5: | build
+	cd build && tar xvjfm $(HYBRID_DIR)/archives/zlib-1.2.5.tar.bz2
+	cd build && patch -p0 < $(HYBRID_DIR)/archives/patches/zlib-1.2.5_dfsan.patch
+
+build/zlib-1.2.5/Makefile: build/zlib-1.2.5
+	cd build/zlib-1.2.5 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+zlib-1.2.5: build/zlib-1.2.5/Makefile
+	$(MAKE) -C build/zlib-1.2.5
+	$(MAKE) -C build/zlib-1.2.5 install
+
+##############################################################################
+# zlib 1.2.8
+##############################################################################
+build/zlib-1.2.8: | build
+	cd build; tar xf $(HYBRID_DIR)/archives/zlib-1.2.8.tar.gz
+
+build/zlib-1.2.8/Makefile: build/zlib-1.2.8
+	cd build/zlib-1.2.8 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+zlib-1.2.8: build/zlib-1.2.8/Makefile
+	$(MAKE) -C build/zlib-1.2.8
+	$(MAKE) -C build/zlib-1.2.8 install
+
+##############################################################################
+# tiff-4.0.3
+##############################################################################
+build/tiff-4.0.3: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/tiff-4.0.3.tar.gz
+
+build/tiff-4.0.3/Makefile: build/tiff-4.0.3
+	cd build/tiff-4.0.3 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libtiff-4.0.3: build/tiff-4.0.3/Makefile
+	$(MAKE) -C build/tiff-4.0.3
+	$(MAKE) -C build/tiff-4.0.3 install
+
+##############################################################################
+# tiff-4.0.6
+##############################################################################
+build/tiff-4.0.6: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/tiff-4.0.6.tar.gz
+
+build/tiff-4.0.6/Makefile: build/tiff-4.0.6
+	cd build/tiff-4.0.6 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libtiff-4.0.6: | build/tiff-4.0.6/Makefile
+	$(MAKE) -C build/tiff-4.0.6
+	$(MAKE) -C build/tiff-4.0.6 install
+
+##############################################################################
+# jpeg-9b
+##############################################################################
+build/jpeg-9b: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/jpegsrc.v9b.tar.gz
+
+build/jpeg-9b/Makefile: build/jpeg-9b
+	cd build/jpeg-9b && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libjpeg-9b: build/jpeg-9b/Makefile
+	$(MAKE) -C build/jpeg-9b
+	$(MAKE) -C build/jpeg-9b install
+
+##############################################################################
+# jpeg-8d
+##############################################################################
+build/jpeg-8d: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/jpegsrc.v8d.tar.gz
+
+build/jpeg-8d/Makefile: build/jpeg-8d
+	cd build/jpeg-8d && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libjpeg-8d: build/jpeg-8d/Makefile
+	$(MAKE) -C build/jpeg-8d
+	$(MAKE) -C build/jpeg-8d install
+
+##############################################################################
+# jpeg-8b
+##############################################################################
+build/jpeg-8b: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/jpegsrc.v8b.tar.gz
+
+build/jpeg-8b/Makefile: build/jpeg-8b
+	cd build/jpeg-8b && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libjpeg-8b: build/jpeg-8b/Makefile
+	$(MAKE) -C build/jpeg-8b
+	$(MAKE) -C build/jpeg-8b install
+
+##############################################################################
+# jpeg-6b
+##############################################################################
+build/jpeg-6b: | build
+	cd build && unzip -o -a $(HYBRID_DIR)/archives/jpegsr6.zip
+
+build/jpeg-6b/Makefile: build/jpeg-6.b
+	cd build/jpeg-6b && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --enable-shared --enable-static --prefix=$(APP_DIR)/install
+
+libjpeg-6b: build/jpeg-6b/Makefile
+	$(MAKE) -C build/jpeg-6b
+	$(MAKE) -C build/jpeg-6b install
+
+##############################################################################
+# libpng-1.2.50
+##############################################################################
+build/libpng-1.2.50: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libpng-1.2.50.tar.gz
+
+build/libpng-1.2.50/Makefile: zlib-1.2.5 build/libpng-1.2.50
+	cd build/libpng-1.2.50 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libpng-1.2.50: build/libpng-1.2.50/Makefile
+	$(MAKE) -C build/libpng-1.2.50
+	$(MAKE) -C build/libpng-1.2.50 install
+
+##############################################################################
+# libpng-1.6.21
+##############################################################################
+# For DFSan we need to patch Makefile.am so it doesn't generate a version
+# script, and then rebuild the configure script
+build/libpng-1.6.21: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/libpng-1.6.21.tar.gz
+ifeq ($(COMFORT_RUNNER),dfsan)
+	cd build/libpng-1.6.21 && \
+		patch -p0 < $(HYBRID_DIR)/archives/patches/libpng-1.6.21_dfsan.patch && \
+		./autogen.sh --clean && \
+		./autogen.sh --maintainer
+endif
+
+# zlib needs to be compiled before libpng's configure is run
+build/libpng-1.6.21/Makefile: zlib-1.2.8 build/libpng-1.6.21
+	cd build/libpng-1.6.21 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install \
+			--with-zlib-prefix=$(APP_DIR)/install \
+			--with-sysroot=$(APP_DIR)/install
+
+libpng-1.6.21: build/libpng-1.6.21/Makefile
+	$(MAKE) -C build/libpng-1.6.21
+	$(MAKE) -C build/libpng-1.6.21 install
+
+##############################################################################
+# glib-2.34.1
+##############################################################################
+build/glib-2.34.1: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/glib-2.34.1.tar.xz
+
+build/glib-2.34.1/Makefile: build/glib-2.34.1
+	cd build/glib-2.34.1 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install --enable-debug=yes
+
+glib-2.34.1: build/glib-2.34.1/Makefile
+	$(MAKE) -C build/glib-2.34.1
+	$(MAKE) -C build/glib-2.34.1 install
+
+##############################################################################
+# gdk-pixbuf
+##############################################################################
+build/gdk-pixbuf-2.26.4: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/gdk-pixbuf-2.26.4.tar.xz
+
+build/gdk-pixbuf-2.26.4/Makefile: libpng-1.2.50 libjpeg-8b libtiff-4.0.3 build/gdk-pixbuf-2.26.4
+	cd build/gdk-pixbuf-2.26.4 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		PKG_CONFIG_PATH=$(APP_DIR)/install/lib/pkgconfig \
+		./configure --prefix=$(APP_DIR)/install --enable-debug=yes
+
+gdk_pixbuf-2.26.4: build/gdk-pixbuf-2.26.4/Makefile
+	$(MAKE) -C build/gdk-pixbuf-2.26.4
+	$(MAKE) -C build/gdk-pixbuf-2.26.4 install
+
+
+##############################################################################
+# imlib2-1.4.5
+##############################################################################
+build/imlib2-1.4.5: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/imlib2-1.4.5.tar.bz2
+
+build/imlib2-1.4.5/Makefile: libjpeg-8b libtiff-4.0.3 libpng-1.2.50 build/imlib2-1.4.5
+	cd build/imlib2-1.4.5 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+imlib2: build/imlib2-1.4.5/Makefile
+	$(MAKE) -C build/imlib2-1.4.5
+	$(MAKE) -C build/imlib2-1.4.5 install
+
+
+##############################################################################
+# ffmpeg-2.6.9
+##############################################################################
+build/ffmpeg-2.6.9: | build
+	cd build && tar zxf $(HYBRID_DIR)/archives/ffmpeg-2.6.9.tar.gz
+
+# Use when you only need the ffmpeg libs, not the programs
+ffmpeg-2.6.9_libs: build/ffmpeg-2.6.9
+	cd build/FFmpeg-n2.6.9 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install/ \
+			--disable-stripping \
+			--disable-optimizations \
+			--enable-debug=2 \
+			--disable-programs \
+			--enable-shared
+	$(MAKE) -C build/FFmpeg-n2.6.9
+	$(MAKE) -C build/FFmpeg-n2.6.9 install
+
+##############################################################################
+# alsa lib 1.0.25
+##############################################################################
+build/alsa-lib-1.0.25: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/alsa-lib-1.0.25.tar.bz2
+
+build/alsa-lib-1.0.25/Makefile: build/alsa-lib-1.0.25
+	cd build/alsa-lib-1.0.25 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LIBTOOL_LDFLAGS)" \
+		./configure --prefix=$(APP_DIR)/install
+
+libalsa-1.0.25: build/alsa-lib-1.0.25/Makefile
+	$(MAKE) -C build/alsa-lib-1.0.25
+	$(MAKE) -C build/alsa-lib-1.0.25 install
+
+##############################################################################
+# openssl 1.0.1
+##############################################################################
+# If you want to link with openssl you *must* do
+# DFSAN_NO_RENAME_FUNCTIONS=1
+build/openssl-1.0.1: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/openssl-1.0.1.tar.gz
+	# As part of unpacking we nuke the Makefile included with the tarball. Don't
+	# ask me why they ship it like that.
+	$(RM) -f build/openssl-1.0.1/Makefile
+	# filter X, A B will return those of A,B that are equal X
+	# so, if COMFORT_RUNNER = gllvm, we get ifeq(gllvm, gllvm)
+	# if COMFORT_RUNNER = asan we get ifeq(asan, )
+ifeq ($(COMFORT_RUNNER),$(filter $(COMFORT_RUNNER),dfsan gllvm))
+	cd build && patch -p1 < $(HYBRID_DIR)/archives/patches/openssl_1.0.1_no_O3.patch
+endif
+	cd build/openssl-1.0.1 && patch -p1 < $(HYBRID_DIR)/archives/patches/openssl-1.0.1-parallel-build.patch
+
+# The openssl build system is all sorts of wonky and to pass
+# compiler flags you need to just give them as arguments to ./config
+# instead of using the usual CFLAGS/LDFLAGS variables.
+build/openssl-1.0.1/Makefile: | build/openssl-1.0.1
+	cd build/openssl-1.0.1 && \
+		CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		./config --prefix=$(APP_DIR)/install \
+			shared no-threads \
+			$(CPPFLAGS) \
+			$(CMDLINE_CFLAGS) \
+			$(LDFLAGS)
+
+openssl-1.0.1: build/openssl-1.0.1/Makefile
+	$(MAKE) -C build/openssl-1.0.1
+	$(MAKE) -C build/openssl-1.0.1 install_sw

@@ -1,0 +1,53 @@
+# X next event
+build/xnextevent_exit: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/xnextevent_exit.tar.gz
+
+xnextevent: | build/xnextevent_exit
+	CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		$(MAKE) -C build/xnextevent_exit
+	PREFIX=$(APP_DIR)/install \
+	       $(MAKE) -C build/xnextevent_exit install
+
+# Glib main loop exit
+build/glib_loop_exit: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/glib_loop_exit.tar.gz
+
+glib_loop_exit: | build/glib_loop_exit
+	CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		$(MAKE) -C build/glib_loop_exit
+	PREFIX=$(APP_DIR)/install \
+		$(MAKE) -C build/glib_loop_exit install
+
+# GTK exit on first expose event
+build/gtk_expose_event_exit: | build
+	cd build && tar xf $(HYBRID_DIR)/archives/gtk_expose_event_exit.tar.gz
+
+gtk_expose_event_exit: build/gtk_expose_event_exit
+	CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		$(MAKE) -C build/gtk_expose_event_exit
+	PREFIX=$(APP_DIR)/install \
+		$(MAKE) -C build/gtk_expose_event_exit install
+
+###########################################################################
+# Test library
+##########################################################################
+build/libtest/Makefile: | build
+	 cd build && cp -r $(HYBRID_DIR)/archives/libtest .
+
+libtest: build/libtest/Makefile
+	CC=$(CC) CXX=$(CXX) LD=$(LD) \
+		CPPFLAGS="$(CPPFLAGS)" \
+		CFLAGS="$(CFLAGS)" \
+		LDFLAGS="$(LDFLAGS)" \
+		 $(MAKE) -C build/libtest
+	 PREFIX=$(APP_DIR)/install \
+	 	 $(MAKE) -C build/libtest install
